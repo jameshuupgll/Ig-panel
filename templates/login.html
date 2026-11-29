@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>Login — IG Panel</title>
+<style>
+body{margin:0;font-family:system-ui;background:#0d1117;color:#e6edf3;
+display:flex;align-items:center;justify-content:center;height:100vh}
+.card{background:#161b22;padding:32px;border-radius:14px;width:340px;
+border:1px solid #30363d;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+h1{margin:0 0 20px;font-size:20px;text-align:center}
+input{width:100%;padding:12px;background:#0d1117;border:1px solid #30363d;
+border-radius:8px;color:#e6edf3;margin-bottom:14px;box-sizing:border-box;font-size:14px}
+input:focus{outline:none;border-color:#58a6ff}
+button{width:100%;padding:12px;background:#238636;border:none;color:#fff;
+border-radius:8px;font-weight:600;cursor:pointer;font-size:14px}
+button:hover{background:#2ea043}
+.error{color:#f85149;text-align:center;font-size:13px;margin-top:10px}
+</style></head><body>
+<div class="card">
+<h1>🔐 IG Automation Panel</h1>
+<form method="POST">
+<input type="password" name="password" placeholder="Password" autofocus required>
+<button type="submit">Login</button>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+</form>
+</div></body></html>
