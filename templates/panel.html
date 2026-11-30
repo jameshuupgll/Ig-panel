@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>IG Multi-Task Panel</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui;background:#0d1117;color:#e6edf3;padding:20px}
+.c{max-width:700px;margin:0 auto} h1{text-align:center;font-size:22px;margin-bottom:20px}
+.s{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:18px;margin-bottom:14px}
+.s h2{font-size:14px;color:#58a6ff;margin:0 0 12px}
+input,textarea{width:100%;padding:10px 12px;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3;font-size:14px;margin-bottom:10px;font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:#58a6ff} textarea{min-height:80px;resize:vertical}
+.btn{padding:10px;border:none;border-radius:8px;font-weight:600;cursor:pointer;color:#fff;font-size:13px;width:100%;margin-bottom:5px}
+.btn:hover{opacity:.85} .blue{background:#1f6feb} .green{background:#238636} .purple{background:#8957e5} .red{background:#da3633} .gray{background:#30363d}
+.hint{font-size:12px;color:#8b949e;margin:-4px 0 10px;line-height:1.7}
+.task-card{background:#21262d;border:1px solid #30363d;border-radius:12px;padding:15px;margin-bottom:15px}
+.task-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;color:#8b949e}
+.task-url{font-weight:bold;color:#e6edf3;margin-bottom:10px;word-break:break-all;font-size:13px}
+.task-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+pre{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px;max-height:150px;overflow-y:auto;font-family:Consolas,monospace;font-size:11px;color:#8b949e;white-space:pre-wrap;margin:0}
+.modal-bg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex} .modal{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:22px;max-width:560px;width:100%;}
+.modal h2{margin:0 0 16px;font-size:17px;color:#58a6ff} .modal label{display:block;font-size:13px;color:#8b949e;margin-bottom:6px;margin-top:8px}
+.modal .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+</style></head><body>
+<div class="c">
+<h1>🤖 IG Multi-Task Panel</h1>
+
+<div class="s">
+<h2>🔐 Step 1: Save Session ID</h2>
+<input id="sessionid" placeholder="Session ID यहाँ डालें...">
+<button class="btn blue" onclick="saveID()" id="saveBtn">💾 Save Session ID</button>
+<p class="hint" id="idError" style="font-weight:bold;"></p>
+</div>
+
+<div class="s">
+<h2>🔗 Step 2: Add Group (Task)</h2>
+<input id="url" placeholder="https://www.instagram.com/direct/t/1234567890/">
+<button class="btn green" onclick="addTask()" id="addBtn">➕ Add Task</button>
+</div>
+
+<div id="tasksContainer"></div>
+</div>
+
+<div id="attackModal" class="modal-bg"><div class="modal"><h2>💬 Attack Setup</h2>
+<label>Target Name</label>
+<input id="atkTarget" placeholder="जैसे: Rahul">
+<div class="btn-row"><button class="btn gray" onclick="closeModal('attackModal')">Cancel</button><button class="btn green" onclick="launchAttack()">🔥 Start</button></div>
+</div></div>
+
+<div id="nameModal" class="modal-bg"><div class="modal"><h2>✏️ Name Changer</h2>
+<label>Target Name</label>
+<input id="nmTarget" placeholder="जैसे: Rahul">
+<div class="btn-row"><button class="btn gray" onclick="closeModal('nameModal')">Cancel</button><button class="btn purple" onclick="launchNameChange()">✏️ Start</button></div>
+</div></div>
+
+<script>
+let currentTaskId = null;
+
+async function api(p,d){
+    try {
+        const res = await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||{})});
+        return await res.json();
+    } catch(e) { return {ok:false, msg:"Network Error"}; }
+}
+
+async function saveID(){
+    const errEl = document.getElementById('idError');
+    errEl.style.color = "#8b949e";
+    errEl.innerText = "Processing...";
+    const r = await api('/api/save-id',{sessionid:document.getElementById('sessionid').value});
+    if(r.ok) {
+        errEl.style.color = "#3fb950";
+        errEl.innerText = "✅ Session ID Saved!";
+    } else {
+        errEl.style.color = "#f85149";
+        errEl.innerText = r.msg || "Error!";
+    }
+}
+
+async function addTask(){
+    const btn = document.getElementById('addBtn');
+    btn.innerText = "Adding...";
+    const r = await api('/api/add-task', {url: document.getElementById('url').value});
+    btn.innerText = "➕ Add Task";
+    if(!r.ok) alert(r.msg);
+    else { document.getElementById('url').value = ""; fetchTasks(); }
+}
+
+function openAttack(id){ currentTaskId = id; document.getElementById('attackModal').classList.add('show'); }
+function openNameChange(id){ currentTaskId = id; document.getElementById('nameModal').classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+async function launchAttack(){
+    const r = await api(`/api/task/${currentTaskId}/start-attack`, {target: document.getElementById('atkTarget').value});
+    alert(r.msg); if(r.ok) closeModal('attackModal');
+}
+async function launchNameChange(){
+    const r = await api(`/api/task/${currentTaskId}/start-name`, {target: document.getElementById('nmTarget').value});
+    alert(r.msg); if(r.ok) closeModal('nameModal');
+}
+async function stopTask(id){ const r = await api(`/api/task/${id}/stop`); alert(r.msg); fetchTasks(); }
+async function delTask(id){ if(confirm('Delete Task?')) { await api(`/api/task/${id}/delete`); fetchTasks(); } }
+
+async function fetchTasks(){
+    try {
+        const r = await fetch('/api/tasks').then(x=>x.json());
+        if(!r.ok) return;
+        const container = document.getElementById('tasksContainer');
+        if(r.tasks.length === 0) { container.innerHTML = ""; return; }
+
+        let html = "";
+        r.tasks.forEach(t => {
+            const atkStatus = t.attack ? "🔥" : "⏸";
+            const nameStatus = t.namechange ? "🔥" : "⏸";
+            html += `
+            <div class="task-card">
+                <div class="task-header">
+                    <span>Task #${t.id} | Atk ${atkStatus} | Name ${nameStatus}</span>
+                    <span style="cursor:pointer;color:#f85149" onclick="delTask('${t.id}')">🗑️ Delete</span>
+                </div>
+                <div class="task-url">🔗 ${t.url}</div>
+                <div class="task-btns">
+                    <button class="btn green" onclick="openAttack('${t.id}')">💬 Attack</button>
+                    <button class="btn purple" onclick="openNameChange('${t.id}')">✏️ Name Changer</button>
+                    <button class="btn red" style="grid-column:1/-1" onclick="stopTask('${t.id}')">🛑 Stop</button>
+                </div>
+                <pre>${t.logs.join('\n') || 'No logs yet...'}</pre>
+            </div>`;
+        });
+        container.innerHTML = html;
+    } catch(e){}
+}
+setInterval(fetchTasks, 3000); fetchTasks();
+</script></body></html>
